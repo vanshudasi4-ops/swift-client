@@ -167,6 +167,10 @@ public class ClickGui extends Screen {
 				Ui.draw(g, s.step() < 1 ? String.format("%.2f", value) : String.valueOf((int) value), x + 282, ry + 3, Ui.argb(alpha, Ui.MUTED), false);
 			}
 		}
+		if (selected.id.equals("media")) {
+			String[] labels = {"Previous", "Play / Pause", "Next"};
+			for (int i = 0; i < 3; i++) button(g, x + 14 + i * 90, rowY(row), 80, labels[i], mx, my, alpha);
+		}
 		if (selected.id.equals("waypoints") && !SwiftClient.config.waypoints.isEmpty()) {
 			button(g, x + 14, rowY(row), 120, "Clear all waypoints", mx, my, alpha);
 		}
@@ -236,6 +240,12 @@ public class ClickGui extends Screen {
 				} else if (s.choices() == null && over(mx, my, x + 144, ry, 132, 16)) {
 					dragging = s;
 					slide(s, mx);
+				}
+			}
+			if (selected.id.equals("media")) {
+				int[] keys = {177, 179, 176};
+				for (int i = 0; i < 3; i++) {
+					if (over(mx, my, x + 14 + i * 90, rowY(row), 80, 16)) Extras.media(keys[i]);
 				}
 			}
 			if (selected.id.equals("waypoints") && over(mx, my, x + 14, rowY(row), 120, 16)) {

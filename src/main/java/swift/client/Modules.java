@@ -51,6 +51,15 @@ public class Modules {
 		add(Module.plain("nick", "Nick Hider", false));
 		add(Module.plain("copychat", "Copy Chat", true));
 		add(Module.plain("fullbright", "Fullbright", false));
+		add(Module.plain("old17", "1.7 Visuals", false));
+		add(Module.plain("fire", "Low Fire", false).with(Setting.slider("lower", "Lower by", 0.05F, 0.6F, 0.05F, 0.3F)));
+		add(Module.plain("smartdc", "Smart Disconnect", true));
+		add(Module.hud("afk", "AFK Timer", false, 180, 120).with(Setting.slider("alert", "Alert after minutes", 1, 30, 1, 5)));
+		add(Module.hud("bedwars", "Bed Wars Resources", false, 180, 140));
+		add(Module.plain("media", "Media Controls", false));
+		add(Module.colored("wings", "Wings", false, 0.73F, 0.65F));
+		add(Module.colored("pet", "Dragon Pet", false, 0.73F, 0.6F));
+		add(Module.colored("aura", "Aura", false, 0.76F, 0.55F));
 		add(Module.plain("mainmenu", "Custom Menu", true));
 		add(Module.plain("loading", "Loading Screen", true));
 		add(Module.plain("font", "Custom Font", true));

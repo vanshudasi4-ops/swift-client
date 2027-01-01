@@ -22,6 +22,8 @@ public class Config {
 	public Map<String, int[]> positions = new HashMap<>();
 	public Map<String, Integer> toggleKeys = new HashMap<>();
 	public List<Waypoint> waypoints = new ArrayList<>();
+	/** Brightness to return to when Fullbright is turned off. */
+	double gammaBefore = 0.5;
 	public String nick = "Player";
 	public Boost.Saved saved;
 

@@ -4,11 +4,14 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -50,6 +53,16 @@ public class SmokeTest implements FabricClientGameTest {
 			mc.screen.mouseReleased(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)));
 		});
 		context.waitTicks(8);
+	}
+
+	private static void gamma(Minecraft mc, String label) {
+		try {
+			String line = Files.readAllLines(mc.gameDirectory.toPath().resolve("options.txt")).stream()
+					.filter(l -> l.startsWith("gamma:")).findFirst().orElse("missing");
+			System.out.println("CHECK " + label + " value=" + mc.options.gamma().get() + " file=" + line);
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	@Override
@@ -99,6 +112,37 @@ public class SmokeTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			shot(context, "grey");
 			context.runOnClient(mc -> System.out.println("CHECK shaderError=" + Shaders.lastError));
+
+			// Cosmetics from behind and in front
+			world.getServer().runCommand("kill @e[type=zombie]");
+			world.getServer().runCommand("give @a iron_ingot 12");
+			context.runOnClient(mc -> {
+				for (String id : new String[] {"saturation", "motionblur", "time", "weather", "fov", "waypoints", "items", "keys", "pvpinfo"}) {
+					SwiftClient.config.enabled.put(id, false);
+				}
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			context.waitTicks(30);
+			shot(context, "back");
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(10);
+			shot(context, "front");
+
+			// Fullbright at midnight, off and then on
+			world.getServer().runCommand("time set midnight");
+			context.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				SwiftClient.config.enabled.put("fullbright", false);
+			});
+			context.waitTicks(30);
+			shot(context, "dark");
+			context.runOnClient(mc -> SwiftClient.config.enabled.put("fullbright", true));
+			context.waitTicks(30);
+			shot(context, "bright");
+			context.runOnClient(mc -> gamma(mc, "on"));
+			context.runOnClient(mc -> SwiftClient.config.enabled.put("fullbright", false));
+			context.waitTicks(5);
+			context.runOnClient(mc -> gamma(mc, "off"));
 		}
 	}
 }

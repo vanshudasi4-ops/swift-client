@@ -6,6 +6,7 @@ import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -17,10 +18,9 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
 import swift.client.mixin.OverlayTextureAccessor;
 
@@ -32,7 +32,6 @@ public class SwiftClient implements ClientModInitializer {
 	public static boolean freelooking;
 	public static float freeYaw, freePitch;
 	private static CameraType before;
-	private static boolean gaveNightVision;
 	private static int appliedHitColor = 0xFF0000;
 	private static final Set<String> HELD = new HashSet<>();
 
@@ -82,6 +81,10 @@ public class SwiftClient implements ClientModInitializer {
 			return InteractionResult.PASS;
 		});
 
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new Cosmetics(avatar));
+		});
+
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			// Automated tests need the vanilla title screen
 			boolean testing = System.getProperty("fabric.client.gametest") != null;
@@ -90,6 +93,7 @@ public class SwiftClient implements ClientModInitializer {
 					if (client.screen == screen) client.setScreen(new MainMenu());
 				});
 			}
+			if (screen instanceof PauseScreen pause) Extras.smartDisconnect(pause);
 			if (screen instanceof InventoryScreen || screen instanceof PauseScreen) {
 				ScreenEvents.afterRender(screen).register((s, graphics, mouseX, mouseY, delta) -> {
 					if (!Modules.on("vanilla")) {
@@ -106,8 +110,8 @@ public class SwiftClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new ClickGui(null));
 		}
 		toggleKeys(mc);
+		Fullbright.tick(mc);
 		if (mc.player == null || mc.level == null) {
-			gaveNightVision = false;
 			freelooking = false;
 			before = null;
 			return;
@@ -128,7 +132,7 @@ public class SwiftClient implements ClientModInitializer {
 			mc.level.setThunderLevel(0);
 		}
 		hitColor(mc);
-		fullbright(mc);
+		Extras.tick(mc);
 	}
 
 	/** Per-module on/off keys, handled only while no screen is open. */
@@ -182,18 +186,5 @@ public class SwiftClient implements ClientModInitializer {
 		}
 		texture.upload();
 		appliedHitColor = wanted;
-	}
-
-	/** Fullbright is a night vision effect that only this client sees. */
-	private static void fullbright(Minecraft mc) {
-		if (Modules.on("fullbright")) {
-			if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
-				mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false, false));
-				gaveNightVision = true;
-			}
-		} else if (gaveNightVision) {
-			mc.player.removeEffect(MobEffects.NIGHT_VISION);
-			gaveNightVision = false;
-		}
 	}
 }

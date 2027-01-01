@@ -130,6 +130,23 @@ public class Hud {
 					if (count > 0) out.add(new Row(new ItemStack(item).getHoverName().getString() + " x" + count));
 				}
 			}
+			case "afk" -> {
+				long idle = Extras.idleSeconds();
+				if (idle >= 30) out.add(new Row(String.format("AFK %d:%02d", idle / 60, idle % 60)));
+			}
+			case "bedwars" -> {
+				Item[] items = {Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND, Items.EMERALD};
+				String[] names = {"Iron", "Gold", "Diamond", "Emerald"};
+				int[] colors = {0xDDDDDD, 0xFFD040, 0x55E0FF, 0x55FF77};
+				for (int i = 0; i < items.length; i++) {
+					int count = 0;
+					for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+						ItemStack stack = player.getInventory().getItem(slot);
+						if (stack.is(items[i])) count += stack.getCount();
+					}
+					if (count > 0) out.add(new Row(names[i] + " " + count, colors[i], -1));
+				}
+			}
 			case "waypoints" -> {
 				String dimension = mc.level.dimension().identifier().toString();
 				for (Config.Waypoint w : SwiftClient.config.waypoints) {
