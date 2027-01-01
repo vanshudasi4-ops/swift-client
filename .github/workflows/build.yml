@@ -1,40 +1,22 @@
-name: build
-on: [push, workflow_dispatch]
+name: probe
+on: [push]
 jobs:
-  build:
+  probe:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: 'microsoft'
-      - run: chmod +x ./gradlew && ./gradlew build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: SwiftClient
-          path: build/libs/
-  launcher:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v7
-        with:
-          name: SwiftClient
-          path: jars
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - name: build exe
-        shell: bash
-        run: |
-          jar=$(ls jars/*.jar | grep -v sources | head -1)
-          cp "$jar" launcher/swift-client.jar
-          pip install pyinstaller pillow
-          cd launcher
-          pyinstaller --onefile --windowed --name SwiftLauncher --icon icon.png --add-data "icon.png;." --add-data "swift-client.jar;." swift_launcher.py
-      - uses: actions/upload-artifact@v7
-        with:
-          name: SwiftLauncher
-          path: launcher/dist/SwiftLauncher.exe
+        with: {java-version: '25', distribution: 'microsoft'}
+      - run: |
+          chmod +x gradlew && ./gradlew build -q
+          jar=$(find . ~/.gradle -name '*.jar' -path '*minecraft*' -name '*merged*' | grep -v sources | head -1)
+          echo "JAR=$jar"
+          p=net.minecraft.client
+          for c in $p.renderer.GameRenderer $p.Camera $p.gui.screens.ChatScreen $p.gui.components.ChatComponent $p.renderer.texture.OverlayTexture $p.renderer.PostChain $p.renderer.ShaderManager $p.renderer.LevelTargetBundle $p.multiplayer.ClientLevel '$p.multiplayer.ClientLevel$ClientLevelData' net.minecraft.util.StringDecomposer $p.renderer.debug.EntityHitboxDebugRenderer net.minecraft.gizmos.Gizmos net.minecraft.gizmos.GizmoStyle $p.gui.components.debug.DebugScreenEntries $p.gui.components.debug.DebugScreenEntryList $p.input.KeyEvent $p.KeyMapping com.mojang.blaze3d.platform.InputConstants $p.MouseHandler; do
+            echo "=== $c"; javap -p -cp "$jar" "${c}" | grep -vE 'lambda\$' ; done
+          echo "=== bytecode"
+          javap -p -c -cp "$jar" $p.renderer.GameRenderer | grep -A140 'public void render(net.minecraft.client.DeltaTracker, boolean)' | grep invoke
+          javap -p -c -cp "$jar" $p.Camera | grep -A120 'public void setup(' | grep invoke
+          javap -p -c -cp "$jar" $p.renderer.debug.EntityHitboxDebugRenderer | grep -E 'invoke|ldc|iconst|bipush|sipush' | head -60
+          unzip -l "$jar" | grep -E 'post_effect/|shaders/post/|shaders/core/screenquad' 
+          for f in post_effect/creeper.json post_effect/invert.json shaders/post/invert.fsh shaders/post/blit.fsh; do echo "=== $f"; unzip -p "$jar" assets/minecraft/$f; done
