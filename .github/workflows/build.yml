@@ -14,3 +14,27 @@ jobs:
         with:
           name: SwiftClient
           path: build/libs/
+  launcher:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: SwiftClient
+          path: jars
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: build exe
+        shell: bash
+        run: |
+          jar=$(ls jars/*.jar | grep -v sources | head -1)
+          cp "$jar" launcher/swift-client.jar
+          pip install pyinstaller pillow
+          cd launcher
+          pyinstaller --onefile --windowed --name SwiftLauncher --icon icon.png --add-data "icon.png;." --add-data "swift-client.jar;." swift_launcher.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SwiftLauncher
+          path: launcher/dist/SwiftLauncher.exe
