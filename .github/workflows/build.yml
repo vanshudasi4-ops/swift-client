@@ -12,7 +12,7 @@ jobs:
           jar=$(find . ~/.gradle -name '*.jar' -path '*minecraft*' -name '*merged*' | grep -v sources | head -1)
           echo "JAR=$jar"
           p=net.minecraft.client
-          for c in $p.renderer.GameRenderer $p.Camera $p.gui.screens.ChatScreen $p.gui.components.ChatComponent $p.renderer.texture.OverlayTexture $p.renderer.PostChain $p.renderer.ShaderManager $p.renderer.LevelTargetBundle $p.multiplayer.ClientLevel '$p.multiplayer.ClientLevel$ClientLevelData' net.minecraft.util.StringDecomposer $p.renderer.debug.EntityHitboxDebugRenderer net.minecraft.gizmos.Gizmos net.minecraft.gizmos.GizmoStyle $p.gui.components.debug.DebugScreenEntries $p.gui.components.debug.DebugScreenEntryList $p.input.KeyEvent $p.KeyMapping com.mojang.blaze3d.platform.InputConstants $p.MouseHandler; do
+          for c in $p.renderer.GameRenderer $p.Camera $p.gui.screens.ChatScreen $p.gui.components.ChatComponent $p.renderer.texture.OverlayTexture $p.renderer.PostChain $p.renderer.ShaderManager $p.renderer.LevelTargetBundle $p.multiplayer.ClientLevel net.minecraft.util.StringDecomposer $p.renderer.debug.EntityHitboxDebugRenderer net.minecraft.gizmos.Gizmos net.minecraft.gizmos.GizmoStyle $p.gui.components.debug.DebugScreenEntries $p.gui.components.debug.DebugScreenEntryList $p.input.KeyEvent $p.KeyMapping com.mojang.blaze3d.platform.InputConstants $p.MouseHandler; do
             echo "=== $c"; javap -p -cp "$jar" "${c}" | grep -vE 'lambda\$' ; done
           echo "=== bytecode"
           javap -p -c -cp "$jar" $p.renderer.GameRenderer | grep -A140 'public void render(net.minecraft.client.DeltaTracker, boolean)' | grep invoke
