@@ -9,11 +9,15 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
 import swift.client.EditHudScreen;
+import swift.client.LoadingArt;
 import swift.client.MainMenu;
 import swift.client.Modules;
 import swift.client.Shaders;
@@ -50,6 +54,14 @@ public class SmokeTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.setScreen(() -> new Screen(Component.literal("splash")) {
+			@Override
+			public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				LoadingArt.draw(g, 0.73F, -1);
+			}
+		});
+		context.waitTicks(10);
+		shot(context, "splash");
 		context.setScreen(MainMenu::new);
 		context.waitTicks(20);
 		shot(context, "menu");

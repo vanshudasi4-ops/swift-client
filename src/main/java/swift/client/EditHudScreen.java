@@ -39,7 +39,7 @@ public class EditHudScreen extends Screen {
 			g.fill(x0, y0, x0 + 1, y1, 0xFFC9A7FF);
 			g.fill(x1 - 1, y0, x1, y1, 0xFFC9A7FF);
 		}
-		Ui.center(g, "Drag to move, scroll to resize, Esc to save", width / 2, height / 2 + 20, 0xFFC9A7FF);
+		Ui.center(g, "Drag to move, scroll to resize, Esc to save", width / 2, height - 62, 0xFFC9A7FF);
 	}
 
 	private Module at(double x, double y) {
