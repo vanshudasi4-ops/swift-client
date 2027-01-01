@@ -66,6 +66,7 @@ public class EditHudScreen extends Screen {
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		if (dragging == null) return false;
 		int[] p = Hud.position(dragging);
+		SwiftClient.config.positions.put(dragging.id, p);
 		p[0] = Math.max(0, Math.min(width - 20, Math.round(((float) event.x() - offsetX) / GRID) * GRID));
 		p[1] = Math.max(0, Math.min(height - 12, Math.round(((float) event.y() - offsetY) / GRID) * GRID));
 		return true;

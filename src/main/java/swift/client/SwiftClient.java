@@ -17,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -94,12 +93,13 @@ public class SwiftClient implements ClientModInitializer {
 				});
 			}
 			if (screen instanceof PauseScreen pause) Extras.smartDisconnect(pause);
-			if (screen instanceof InventoryScreen || screen instanceof PauseScreen) {
-				ScreenEvents.afterRender(screen).register((s, graphics, mouseX, mouseY, delta) -> {
-					if (!Modules.on("vanilla")) {
-						graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, 8, height - 40, 0.0F, 0.0F, 32, 32, 32, 32);
-						Ui.draw(graphics, "Swift Client", 46, height - 28, 0xFFC9A7FF, true);
-					}
+			// The logo in the corner of every other screen
+			if (!(screen instanceof MainMenu || screen instanceof ClickGui || screen instanceof EditHudScreen)) {
+				boolean named = screen instanceof InventoryScreen || screen instanceof PauseScreen;
+				ScreenEvents.afterRender(screen).register((sc, graphics, mouseX, mouseY, delta) -> {
+					if (Modules.on("vanilla") || !Modules.on("logo")) return;
+					Ui.logo(graphics, graphics.guiWidth() - 28, 4, 24, 1);
+					if (named) Ui.draw(graphics, "Swift Client", graphics.guiWidth() - 34 - Ui.width("Swift Client"), 12, 0xFFC9A7FF, true);
 				});
 			}
 		});

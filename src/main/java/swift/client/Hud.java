@@ -30,6 +30,10 @@ public class Hud {
 	}
 
 	static int[] position(Module m) {
+		// A negative default counts from the right edge, and follows it until the element is dragged
+		if (m.x < 0 && !SwiftClient.config.positions.containsKey(m.id)) {
+			return new int[] {Minecraft.getInstance().getWindow().getGuiScaledWidth() + m.x, m.y};
+		}
 		return SwiftClient.config.positions.computeIfAbsent(m.id, k -> new int[] {m.x, m.y});
 	}
 
@@ -48,6 +52,11 @@ public class Hud {
 			switch (m.id) {
 				case "keys" -> keys(g, mc, m);
 				case "armor" -> armor(g, mc, m, editing);
+				case "scoreboard" -> Scoreboard.draw(g, m, editing);
+				case "logo" -> {
+					Ui.logo(g, 0, 0, 24, 1);
+					m.width = m.height = 24;
+				}
 				default -> rows(g, m, rows(mc, m, editing));
 			}
 			g.pose().popMatrix();
@@ -91,8 +100,11 @@ public class Hud {
 		var player = mc.player;
 		switch (m.id) {
 			case "fps" -> {
+				out.add(new Row(mc.getFps() + " FPS"));
+			}
+			case "ping" -> {
 				PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(player.getUUID());
-				out.add(new Row(mc.getFps() + " FPS" + (m.flag("ping") && info != null ? "  " + info.getLatency() + " ms" : "")));
+				out.add(new Row((info == null ? 0 : info.getLatency()) + " ms"));
 			}
 			case "cps" -> out.add(new Row(LEFT.size() + " | " + RIGHT.size() + " CPS"));
 			case "coords" -> {

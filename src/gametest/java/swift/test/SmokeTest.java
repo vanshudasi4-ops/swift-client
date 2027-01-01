@@ -13,7 +13,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -78,6 +81,12 @@ public class SmokeTest implements FabricClientGameTest {
 		context.setScreen(MainMenu::new);
 		context.waitTicks(20);
 		shot(context, "menu");
+		context.setScreen(() -> new SelectWorldScreen(new TitleScreen()));
+		context.waitTicks(10);
+		shot(context, "worlds");
+		context.setScreen(() -> new JoinMultiplayerScreen(new TitleScreen()));
+		context.waitTicks(10);
+		shot(context, "servers");
 		context.setScreen(TitleScreen::new);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			context.waitTicks(40);
@@ -143,6 +152,49 @@ public class SmokeTest implements FabricClientGameTest {
 			context.runOnClient(mc -> SwiftClient.config.enabled.put("fullbright", false));
 			context.waitTicks(5);
 			context.runOnClient(mc -> gamma(mc, "off"));
+
+			// Scoreboard, block overlay and the shield colors
+			world.getServer().runCommand("time set noon");
+			world.getServer().runCommand("scoreboard objectives add test dummy \"Bed Wars\"");
+			world.getServer().runCommand("scoreboard objectives setdisplay sidebar test");
+			world.getServer().runCommand("scoreboard players set Red test 3");
+			world.getServer().runCommand("scoreboard players set Blue test 2");
+			context.runOnClient(mc -> {
+				SwiftClient.config.enabled.put("blockoutline", true);
+				mc.player.setXRot(35);
+				mc.options.keyUse.setDown(true);
+			});
+			context.waitTicks(30);
+			shot(context, "blocking");
+			context.runOnClient(mc -> {
+				mc.options.keyUse.setDown(false);
+				mc.player.getCooldowns().addCooldown(mc.player.getOffhandItem(), 200);
+				mc.player.setXRot(0);
+			});
+			context.waitTicks(20);
+			shot(context, "disabled");
+
+			// Stretch: same view without and with it
+			world.getServer().runCommand("execute at @p run summon armor_stand ~-2 ~ ~4");
+			context.runOnClient(mc -> SwiftClient.config.enabled.put("stretch", false));
+			context.waitTicks(20);
+			shot(context, "normal");
+			context.runOnClient(mc -> SwiftClient.config.enabled.put("stretch", true));
+			context.waitTicks(10);
+			shot(context, "stretched");
+
+			// Hit color on armor
+			world.getServer().runCommand("item replace entity @a armor.chest with iron_chestplate");
+			world.getServer().runCommand("item replace entity @a armor.legs with iron_leggings");
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(20);
+			world.getServer().runCommand("damage @p 1");
+			context.waitTicks(3);
+			shot(context, "hurt");
+			context.runOnClient(mc -> mc.setScreen(new PauseScreen(true)));
+			context.waitTicks(10);
+			shot(context, "pause");
+			context.setScreen(() -> null);
 		}
 	}
 }

@@ -27,11 +27,12 @@ public class Modules {
 				Setting.slider("outline", "Outline", 0, 2, 1, 1), Setting.toggle("spread", "Dynamic spread", true),
 				Setting.toggle("target", "Red on target", true)));
 		add(Module.hud("keys", "Keystrokes", true, 6, 40).with(Setting.toggle("cps", "CPS on mouse keys", true)));
-		add(Module.hud("fps", "FPS / Ping", true, 6, 6).with(Setting.toggle("ping", "Show ping", true)));
-		add(Module.hud("cps", "CPS", false, 6, 22));
+		add(Module.hud("fps", "FPS", true, 6, 6));
+		add(Module.hud("ping", "Ping", true, 6, 22));
+		add(Module.hud("cps", "CPS", false, 80, 112));
 		add(Module.hud("armor", "Armor Status", true, 6, 112).with(Setting.toggle("durability", "Show durability", true)));
 		add(Module.hud("potions", "Potion Effects", true, 180, 6));
-		add(Module.hud("shield", "Shield Status", true, 80, 130).with(Setting.toggle("target", "Show target", true)));
+		add(Module.hud("shield", "Shield Text", false, 80, 130).with(Setting.toggle("target", "Show target", true)));
 		add(Module.hud("coords", "Coordinates", true, 80, 6).with(Setting.toggle("facing", "Show facing", true), Setting.toggle("biome", "Show biome", true)));
 		add(Module.hud("combo", "Combo Counter", false, 80, 48).with(Setting.slider("reset", "Reset after seconds", 1, 8, 1, 3)));
 		add(Module.hud("reach", "Reach Display", false, 80, 64));
@@ -47,7 +48,7 @@ public class Modules {
 		add(Module.plain("time", "Time Changer", false).with(Setting.choice("time", "Time", "Day", "Noon", "Sunset", "Night")));
 		add(Module.plain("weather", "Weather Changer", false).with(Setting.choice("weather", "Weather", "Clear", "Rain")));
 		add(Module.colored("hitbox", "Hitboxes", false, 0.73F, 0.6F));
-		add(Module.colored("hitcolor", "Hit Color", false, 0.73F, 0.8F));
+		add(Module.colored("hitcolor", "Hit Color", false, 0.73F, 0.8F).with(Setting.toggle("armor", "Color armor too", true)));
 		add(Module.plain("nick", "Nick Hider", false));
 		add(Module.plain("copychat", "Copy Chat", true));
 		add(Module.plain("fullbright", "Fullbright", false));
@@ -60,6 +61,15 @@ public class Modules {
 		add(Module.colored("wings", "Wings", false, 0.73F, 0.65F));
 		add(Module.colored("pet", "Dragon Pet", false, 0.73F, 0.6F));
 		add(Module.colored("aura", "Aura", false, 0.76F, 0.55F));
+		add(Module.colored("shieldcolor", "Shield Colors", true, 0.73F, 0.7F).with(
+				Setting.slider("activehue", "Blocking color", 0, 1, 0.01F, 0.33F), Setting.slider("disabledhue", "Disabled color", 0, 1, 0.01F, 0),
+				Setting.slider("strength", "Color strength", 0.15F, 0.85F, 0.05F, 0.45F), Setting.toggle("idle", "Tint when idle", false)));
+		add(Module.plain("stretch", "PvP Stretch", false).with(Setting.slider("amount", "Stretch", 1.05F, 1.8F, 0.05F, 1.35F)));
+		add(Module.colored("blockoutline", "Block Overlay", false, 0.73F, 0.6F).with(
+				Setting.slider("width", "Line thickness", 1, 10, 0.5F, 3), Setting.slider("alpha", "Line opacity", 0.1F, 1, 0.05F, 1),
+				Setting.slider("fill", "Fill opacity", 0, 0.7F, 0.05F, 0.2F)));
+		add(Module.hud("scoreboard", "Custom Scoreboard", true, -110, 60).with(Setting.toggle("numbers", "Show numbers", true)));
+		add(Module.hud("logo", "Swift Logo", true, -28, 4));
 		add(Module.plain("mainmenu", "Custom Menu", true));
 		add(Module.plain("loading", "Loading Screen", true));
 		add(Module.plain("font", "Custom Font", true));
