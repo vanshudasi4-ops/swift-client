@@ -23,6 +23,21 @@ def minecraft_dir():
     return Path(os.environ.get("APPDATA", Path.home())) / ".minecraft"
 
 
+def settings_file():
+    return minecraft_dir() / "swift-launcher.json"
+
+
+def saved_folder():
+    try:
+        return Path(json.loads(settings_file().read_text(encoding="utf-8"))["folder"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return minecraft_dir() / "swift-client"
+
+
+def save_folder(folder):
+    settings_file().write_text(json.dumps({"folder": str(folder)}), encoding="utf-8")
+
+
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "swift-launcher/0.1 (github.com/vanshudasi4-ops/swift-client)"})
     with urllib.request.urlopen(request, timeout=60) as response:
@@ -89,11 +104,11 @@ def add_profile(mc_dir, version_id, game_dir):
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def install(projects, log, mc_dir=None):
+def install(projects, log, mc_dir=None, game_dir=None):
     mc_dir = mc_dir or minecraft_dir()
     if not mc_dir.exists():
         raise RuntimeError("Minecraft was not found. Open the Minecraft Launcher once first.")
-    game_dir = mc_dir / "swift-client"
+    game_dir = game_dir or mc_dir / "swift-client"
     mods_dir = game_dir / "mods"
 
     log("Getting Fabric...")
@@ -133,6 +148,7 @@ def open_minecraft():
 
 def main():
     import tkinter as tk
+    from tkinter import filedialog
 
     window = tk.Tk()
     window.title("Swift Launcher")
@@ -154,6 +170,26 @@ def main():
                        selectcolor=PURPLE, activebackground=CARD, activeforeground=WHITE,
                        highlightthickness=0).pack(anchor="w")
 
+    folder = tk.StringVar(value=str(saved_folder()))
+    tk.Label(window, text="Install folder", font=("Segoe UI", 9, "bold"), fg=WHITE, bg=DARK).pack()
+    tk.Label(window, textvariable=folder, font=("Segoe UI", 9), fg=MUTED, bg=DARK, wraplength=300).pack()
+
+    def change_folder():
+        picked = filedialog.askdirectory(title="Choose where to install Swift Client")
+        if not picked:
+            return
+        target = Path(picked) / "SwiftClient"
+        try:
+            save_folder(target)
+        except OSError:
+            say("Open the Minecraft Launcher once, close it, then try again.")
+            return
+        folder.set(str(target))
+        say("Folder changed. Press Install to set it up there.")
+
+    tk.Button(window, text="Change folder", command=change_folder, font=("Segoe UI", 9), fg=WHITE, bg=CARD,
+              activebackground=PURPLE, activeforeground=WHITE, relief="flat", padx=10).pack(pady=(2, 8))
+
     status = tk.StringVar(value="Close the Minecraft Launcher, then press Install.")
 
     def say(text):
@@ -167,11 +203,12 @@ def main():
 
     def run_install():
         projects = [p for p, v in choices.items() if v.get()]
+        game_dir = Path(folder.get())
         install_button.config(state="disabled")
 
         def work():
             try:
-                skipped = install(projects, say)
+                skipped = install(projects, say, game_dir=game_dir)
                 message = "Done! Press Play and pick Swift Client."
                 if skipped:
                     message += "\nNo 1.21.11 version: " + ", ".join(skipped)
