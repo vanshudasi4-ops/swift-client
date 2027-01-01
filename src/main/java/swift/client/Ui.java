@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 /** Shared drawing: custom font, rounded panels and easing. */
 public class Ui {
-	public public static final int PURPLE = 0x7C3AED, LILAC = 0xC9A7FF, WHITE = 0xFFFFFF, MUTED = 0xB9A8DD, DARK = 0x140C26;
+	public static final int PURPLE = 0x7C3AED, LILAC = 0xC9A7FF, WHITE = 0xFFFFFF, MUTED = 0xB9A8DD, DARK = 0x140C26;
 	private static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("swiftclient", "ui"));
 
 	static int argb(float alpha, int rgb) {
