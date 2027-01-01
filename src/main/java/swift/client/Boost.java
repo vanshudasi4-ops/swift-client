@@ -55,7 +55,6 @@ public class Boost {
 			o.cloudStatus().set(s.clouds);
 			c.saved = null;
 		}
-		c.fpsBoost = on;
 		o.save();
 	}
 }
