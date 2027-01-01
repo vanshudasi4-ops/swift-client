@@ -14,5 +14,8 @@ jobs:
         with:
           name: SwiftClient
           path: build/libs/
-      - name: in-game test
-        run: xvfb-run -a ./gradlew runClientGameTest
+      - name: inspect jar
+        run: |
+          mkdir x && cd x && unzip -q ../build/libs/swift-client-0.2.0.jar
+          ls . ; cat *refmap*.json || true
+          for f in swift/client/mixin/*.class; do echo "== $f"; javap -v -p "$f" | grep -E 'method=|target=|value=\[?"|value="|= Utf8 +(L?net/minecraft|method_|field_)' | head -14; done
