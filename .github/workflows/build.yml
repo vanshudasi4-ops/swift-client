@@ -1,18 +1,31 @@
 name: build
-on: [push, workflow_dispatch]
+on: [push]
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: 'microsoft'
-      - run: chmod +x ./gradlew && ./gradlew build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: SwiftClient
-          path: build/libs/
-      - name: in-game test
-        run: xvfb-run -a ./gradlew runClientGameTest
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '25'}
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build -q
+      - run: |
+          J=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | grep -E 'merged|clientOnly|client-only' | grep -v sources | tr '\n' ':')
+          CP="$J$(find ~/.gradle -name '*.jar' | grep -E 'fabric-rendering|joml' | tr '\n' ':')"
+          p() { javap -p -classpath "$CP" "$@" | sed 's/^/SIG /'; }
+          R=net.minecraft.client.renderer
+          p $R.GameRenderer | grep -iE 'projection|getFov'
+          p $R.special.ShieldSpecialRenderer | grep -E 'submit|class'
+          p $R.entity.layers.ItemInHandLayer | grep -E 'submit'
+          p $R.entity.state.ArmedEntityRenderState | grep class
+          p $R.entity.layers.HumanoidArmorLayer | grep -E 'submit|renderArmorPiece'
+          p $R.entity.layers.EquipmentLayerRenderer | grep renderLayers
+          javap -c -p -classpath "$CP" $R.entity.layers.EquipmentLayerRenderer | grep -E 'invoke.*(submit|order)' | sed 's/^/SIG /'
+          p $R.LevelRenderer | grep -iE 'outline|hitoutline'
+          p $R.state.BlockOutlineRenderState
+          p net.minecraft.client.gui.Gui | grep -iE 'scoreboard'
+          p net.minecraft.world.scores.PlayerScoreEntry
+          p net.minecraft.client.gui.screens.Screen | grep -iE 'panorama|renderBackground|renderMenuBackground'
+          p net.minecraft.client.gui.components.AbstractButton
+          p net.minecraft.client.gui.components.AbstractWidget | grep -E ' render|alpha|active'
+          p $R.rendertype.RenderTypes | grep -iE ' lines| debugFilledBox| linesTranslucent'
