@@ -23,7 +23,7 @@ public class Hud {
 	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private static final Item[] TRACKED = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
 	static final String[] ELEMENTS = {"fps", "cps", "keys", "armor", "potions", "coords", "combo", "reach", "pvpinfo", "items", "waypoints"};
-	private static final int[][] DEFAULTS = {{6, 6}, {6, 22}, {6, 40}, {6, 116}, {90, 6}, {90, 40}, {90, 80}, {90, 96}, {90, 112}, {40, 116}, {200, 6}};
+	private static final int[][] DEFAULTS = {{6, 6}, {6, 22}, {6, 40}, {6, 108}, {180, 6}, {80, 6}, {80, 48}, {80, 64}, {80, 80}, {80, 124}, {180, 60}};
 	/** Last drawn size of each element, used by the editor for dragging. */
 	static final int[][] SIZES = new int[ELEMENTS.length][2];
 

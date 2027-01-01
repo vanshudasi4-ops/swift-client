@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
 import java.util.Base64;
 import javax.imageio.ImageIO;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -66,6 +67,34 @@ public class SmokeTest implements FabricClientGameTest {
 			});
 			context.setScreen(() -> null);
 			context.waitTicks(20);
+			context.runOnClient(mc -> {
+				System.out.println("CHECK blur=" + (mc.getShaderManager().getPostChain(SwiftClient.blurEffect(), net.minecraft.client.renderer.LevelTargetBundle.MAIN_TARGETS) != null));
+				mc.debugEntries.setStatus(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES,
+						net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON);
+				SwiftClient.config.enabled.put("fov", false);
+			});
+			context.waitTicks(10);
+			shot(context, "hitbox");
+			context.getInput().holdKey(GLFW.GLFW_KEY_C);
+			context.waitTicks(10);
+			shot(context, "zoom");
+			context.getInput().releaseKey(GLFW.GLFW_KEY_C);
+			context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_ALT);
+			context.waitTicks(5);
+			context.runOnClient(mc -> mc.player.turn(600, 0));
+			context.waitTicks(5);
+			context.runOnClient(mc -> System.out.println("CHECK freelook=" + SwiftClient.freelooking + " camera=" + mc.options.getCameraType()
+					+ " bodyYaw=" + mc.player.getYRot() + " cameraYaw=" + SwiftClient.freeYaw));
+			shot(context, "freelook");
+			context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
+			context.waitTicks(5);
+			context.runOnClient(mc -> System.out.println("CHECK after=" + mc.options.getCameraType()));
+			context.getInput().pressKey(GLFW.GLFW_KEY_B);
+			context.waitTicks(3);
+			context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+			context.waitTicks(5);
+			context.runOnClient(mc -> System.out.println("CHECK rshift=" + mc.screen.getClass().getSimpleName() + " waypoints=" + SwiftClient.config.on("waypoints")));
+			shot(context, "layout");
 		}
 	}
 }

@@ -20,7 +20,7 @@ public class Config {
 	public Map<String, int[]> positions = new HashMap<>();
 	public Map<String, Integer> choices = new HashMap<>();
 	public List<Waypoint> waypoints = new ArrayList<>();
-	public String nick = "You";
+	public String nick = "Player";
 	public Boost.Saved saved;
 
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("swiftclient-2.json");
