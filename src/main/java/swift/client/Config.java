@@ -4,19 +4,34 @@ import com.google.gson.Gson;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 
 public class Config {
-	public boolean vanillaUi = false;
-	public boolean fpsBoost = false;
-	public boolean fps = true, cps = true, keys = true, armor = true, potions = true;
-	public boolean zoom = true, sprint = false, fullbright = false;
-	// HUD positions: x, y
-	public int[] fpsPos = {6, 6}, cpsPos = {6, 22}, keysPos = {6, 40}, armorPos = {6, 116}, potionPos = {90, 6};
-	// Settings saved before the FPS boost, so they can be restored
+	public static class Waypoint {
+		String name, dimension;
+		int x, y, z;
+	}
+
+	public Map<String, Boolean> enabled = new HashMap<>();
+	public Map<String, int[]> positions = new HashMap<>();
+	public Map<String, Integer> choices = new HashMap<>();
+	public List<Waypoint> waypoints = new ArrayList<>();
+	public String nick = "You";
 	public Boost.Saved saved;
 
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("swiftclient.json");
+	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("swiftclient-2.json");
+
+	public boolean on(String id) {
+		return enabled.getOrDefault(id, Mods.defaultOn(id));
+	}
+
+	public int choice(String id) {
+		return choices.getOrDefault(id, 0);
+	}
 
 	static Config load() {
 		try {
@@ -30,7 +45,7 @@ public class Config {
 		return new Config();
 	}
 
-	void save() {
+	public void save() {
 		try {
 			Files.writeString(FILE, new Gson().toJson(this));
 		} catch (IOException e) {

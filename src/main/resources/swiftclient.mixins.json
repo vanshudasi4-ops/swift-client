@@ -2,6 +2,6 @@
   "required": true,
   "package": "swift.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GameRendererMixin"],
-  "injectors": { "defaultRequire": 0 }
+  "client": ["CameraMixin", "ChatAccessor", "ChatScreenMixin", "ClientLevelMixin", "EntityMixin", "GameRendererMixin", "HitboxMixin", "NickMixin", "OverlayTextureAccessor"],
+  "injectors": { "defaultRequire": 1 }
 }

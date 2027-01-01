@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"swifttest","version":"1","environment":"*","entrypoints":{"fabric-client-gametest":["swift.test.SmokeTest"]}}
