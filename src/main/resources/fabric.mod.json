@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "swiftclient",
+  "version": "${version}",
+  "name": "Swift Client",
+  "description": "Lightweight HUD, zoom and FPS boost.",
+  "icon": "assets/swiftclient/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["swift.client.SwiftClient"] },
+  "mixins": ["swiftclient.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.4", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
