@@ -14,7 +14,7 @@ public class NickMixin {
 			at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private static String swift$nick(String text) {
 		Minecraft mc = Minecraft.getInstance();
-		if (SwiftClient.config == null || mc == null || !SwiftClient.config.on("nick")) return text;
+		if (SwiftClient.config == null || mc == null || !swift.client.Modules.on("nick")) return text;
 		String name = mc.getUser().getName();
 		return name.isEmpty() ? text : text.replace(name, SwiftClient.config.nick);
 	}

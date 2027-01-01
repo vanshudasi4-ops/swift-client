@@ -3,64 +3,103 @@ package swift.client;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class Hud {
-	private static final int BG = 0x901A0F33, ACTIVE = 0xE07C3AED, WHITE = 0xFFFFFFFF;
 	private static final ArrayDeque<Long> LEFT = new ArrayDeque<>(), RIGHT = new ArrayDeque<>();
 	private static boolean leftWas, rightWas;
+	private static final float[] PRESS = new float[6];
+	private static long lastFrame;
 	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private static final Item[] TRACKED = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
-	static final String[] ELEMENTS = {"fps", "cps", "keys", "armor", "potions", "coords", "combo", "reach", "pvpinfo", "items", "waypoints"};
-	private static final int[][] DEFAULTS = {{6, 6}, {6, 22}, {6, 40}, {6, 108}, {180, 6}, {80, 6}, {80, 48}, {80, 64}, {80, 80}, {80, 124}, {180, 60}};
-	/** Last drawn size of each element, used by the editor for dragging. */
-	static final int[][] SIZES = new int[ELEMENTS.length][2];
 
-	static int[] position(int i) {
-		return SwiftClient.config.positions.computeIfAbsent(ELEMENTS[i], k -> DEFAULTS[i].clone());
+	/** A text row with its own color (or -1 for the module's) and an optional progress bar. */
+	private record Row(String text, int color, float bar) {
+		Row(String text) { this(text, -1, -1); }
+	}
+
+	static int[] position(Module m) {
+		return SwiftClient.config.positions.computeIfAbsent(m.id, k -> new int[] {m.x, m.y});
 	}
 
 	static void render(GuiGraphics g, boolean editing) {
 		Minecraft mc = Minecraft.getInstance();
-		Config c = SwiftClient.config;
 		if (mc.player == null || mc.level == null) return;
-		if (!editing && (c.on("vanilla") || mc.options.hideGui || mc.screen instanceof HudEditScreen)) return;
+		if (!editing && (Modules.on("vanilla") || mc.options.hideGui || mc.screen instanceof EditHudScreen)) return;
 		countClicks(mc);
-
-		for (int i = 0; i < ELEMENTS.length; i++) {
-			String id = ELEMENTS[i];
-			if (!c.on(id)) continue;
-			int[] p = position(i);
-			switch (id) {
-				case "keys" -> keys(g, mc, p[0], p[1], SIZES[i]);
-				case "armor" -> armor(g, mc, p[0], p[1], SIZES[i], editing);
-				default -> lines(g, mc, p[0], p[1], SIZES[i], text(mc, id, editing));
+		for (Module m : Modules.ALL.values()) {
+			if (!m.hud || !m.on()) continue;
+			int[] p = position(m);
+			float scale = m.get("scale");
+			g.pose().pushMatrix();
+			g.pose().translate(p[0], p[1]);
+			g.pose().scale(scale, scale);
+			switch (m.id) {
+				case "keys" -> keys(g, mc, m);
+				case "armor" -> armor(g, mc, m, editing);
+				default -> rows(g, m, rows(mc, m, editing));
 			}
+			g.pose().popMatrix();
 		}
 	}
 
-	private static List<String> text(Minecraft mc, String id, boolean editing) {
-		List<String> out = new ArrayList<>();
+	private static void box(GuiGraphics g, Module m, int x, int y, int w, int h, int fill) {
+		float opacity = m.get("opacity");
+		Ui.panel(g, x, y, w, h, (int) m.get("radius"), opacity, fill, m.flag("border") && opacity > 0, Ui.PURPLE);
+	}
+
+	private static void rows(GuiGraphics g, Module m, List<Row> rows) {
+		if (rows.isEmpty()) {
+			m.width = m.height = 0;
+			return;
+		}
+		int width = 0, height = 4;
+		for (Row row : rows) {
+			width = Math.max(width, Ui.width(row.text()) + 10);
+			height += row.bar() >= 0 ? 14 : 11;
+		}
+		box(g, m, 0, 0, width, height, Ui.DARK);
+		int y = 3;
+		for (int i = 0; i < rows.size(); i++) {
+			Row row = rows.get(i);
+			int color = row.color() >= 0 ? row.color() : m.color(i * 0.06F);
+			Ui.draw(g, row.text(), 5, y, 0xFF000000 | color, m.flag("shadow"));
+			y += 11;
+			if (row.bar() >= 0) {
+				g.fill(5, y, width - 5, y + 2, 0x60FFFFFF);
+				g.fill(5, y, 5 + (int) ((width - 10) * row.bar()), y + 2, 0xFF000000 | color);
+				y += 3;
+			}
+		}
+		m.width = width;
+		m.height = height;
+	}
+
+	private static List<Row> rows(Minecraft mc, Module m, boolean editing) {
+		List<Row> out = new ArrayList<>();
 		var player = mc.player;
-		switch (id) {
-			case "fps" -> out.add(mc.getFps() + " FPS");
-			case "cps" -> out.add(LEFT.size() + " | " + RIGHT.size() + " CPS");
+		switch (m.id) {
+			case "fps" -> {
+				PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(player.getUUID());
+				out.add(new Row(mc.getFps() + " FPS" + (m.flag("ping") && info != null ? "  " + info.getLatency() + " ms" : "")));
+			}
+			case "cps" -> out.add(new Row(LEFT.size() + " | " + RIGHT.size() + " CPS"));
 			case "coords" -> {
 				var pos = player.blockPosition();
-				out.add("XYZ " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
-				out.add("Facing " + player.getDirection().getName());
-				mc.level.getBiome(pos).unwrapKey().ifPresent(k -> out.add(k.identifier().getPath().replace('_', ' ')));
+				out.add(new Row("XYZ " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+				if (m.flag("facing")) out.add(new Row("Facing " + player.getDirection().getName()));
+				if (m.flag("biome")) mc.level.getBiome(pos).unwrapKey().ifPresent(k -> out.add(new Row(k.identifier().getPath().replace('_', ' '))));
 			}
 			case "potions" -> {
 				for (MobEffectInstance effect : player.getActiveEffects()) {
@@ -68,19 +107,17 @@ public class Hud {
 					String time = effect.isInfiniteDuration() ? "**" : String.format("%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
 					String name = effect.getEffect().value().getDisplayName().getString();
 					if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
-					out.add(name + "  " + time);
+					out.add(new Row(name + "  " + time));
 				}
-				if (editing && out.isEmpty()) out.add("Potions");
 			}
-			case "combo" -> out.add("Combo " + Combat.combo());
-			case "reach" -> out.add(String.format("Reach %.2f", Combat.reach));
+			case "shield" -> shield(mc, m, out);
+			case "combo" -> out.add(new Row("Combo " + Combat.combo()));
+			case "reach" -> out.add(new Row(String.format("Reach %.2f", Combat.reach)));
 			case "pvpinfo" -> {
-				PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(player.getUUID());
-				out.add("Ping " + (info == null ? 0 : info.getLatency()) + " ms");
-				Entity target = mc.crosshairPickEntity;
-				if (target instanceof LivingEntity living) {
-					out.add(living.getName().getString());
-					out.add(String.format("HP %.1f  %.1fm", living.getHealth(), player.distanceTo(living)));
+				if (mc.crosshairPickEntity instanceof LivingEntity living) {
+					out.add(new Row(living.getName().getString()));
+					out.add(new Row(String.format("HP %.1f  %.1fm", living.getHealth(), player.distanceTo(living)), -1,
+							Math.min(1, living.getHealth() / living.getMaxHealth())));
 				}
 			}
 			case "items" -> {
@@ -90,9 +127,8 @@ public class Hud {
 						ItemStack stack = player.getInventory().getItem(slot);
 						if (stack.is(item)) count += stack.getCount();
 					}
-					if (count > 0) out.add(new ItemStack(item).getHoverName().getString() + " x" + count);
+					if (count > 0) out.add(new Row(new ItemStack(item).getHoverName().getString() + " x" + count));
 				}
-				if (editing && out.isEmpty()) out.add("Item Tracker");
 			}
 			case "waypoints" -> {
 				String dimension = mc.level.dimension().identifier().toString();
@@ -102,44 +138,54 @@ public class Hud {
 					// Angle to the waypoint compared with where the player looks
 					float turn = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - player.getYRot());
 					String arrow = Math.abs(turn) < 25 ? "^" : Math.abs(turn) > 155 ? "v" : turn > 0 ? ">" : "<";
-					out.add(arrow + " " + w.name + "  " + (int) Math.sqrt(dx * dx + dz * dz) + "m");
+					out.add(new Row(arrow + " " + w.name + "  " + (int) Math.sqrt(dx * dx + dz * dz) + "m"));
 				}
-				if (editing && out.isEmpty()) out.add("Waypoints (none)");
 			}
 			default -> {}
 		}
+		// Keep empty elements draggable in the editor
+		if (editing && out.isEmpty()) out.add(new Row(m.name));
 		return out;
 	}
 
-	private static void lines(GuiGraphics g, Minecraft mc, int x, int y, int[] size, List<String> lines) {
-		int width = 0;
-		for (String line : lines) width = Math.max(width, mc.font.width(line) + 8);
-		int row = y;
-		for (String line : lines) {
-			g.fill(x, row, x + width, row + 13, BG);
-			g.drawString(mc.font, line, x + 4, row + 3, WHITE, true);
-			row += 13;
+	private static void shield(Minecraft mc, Module m, List<Row> out) {
+		var player = mc.player;
+		ItemStack shield = player.getOffhandItem().is(Items.SHIELD) ? player.getOffhandItem() : player.getMainHandItem();
+		if (shield.is(Items.SHIELD)) {
+			float cooldown = player.getCooldowns().getCooldownPercent(shield, 0);
+			if (cooldown > 0) out.add(new Row(String.format("You: Disabled %.1fs", cooldown * 5), 0xFF5555, cooldown));
+			else if (player.isBlocking()) out.add(new Row("You: Active", 0x55FF55, -1));
+			else out.add(new Row("You: Ready"));
+			out.add(new Row("Durability " + (shield.getMaxDamage() - shield.getDamageValue())));
 		}
-		size[0] = width;
-		size[1] = row - y;
+		if (m.flag("target") && mc.crosshairPickEntity instanceof Player target && target.isHolding(Items.SHIELD)) {
+			float left = Combat.disabledSeconds(target);
+			if (left > 0) out.add(new Row(String.format("Target: Disabled %.1fs", left), 0xFF5555, left / 5));
+			else if (target.isBlocking()) out.add(new Row("Target: Active", 0x55FF55, -1));
+			else out.add(new Row("Target: Ready"));
+		}
 	}
 
-	private static void armor(GuiGraphics g, Minecraft mc, int x, int y, int[] size, boolean editing) {
-		int row = y;
+	private static void armor(GuiGraphics g, Minecraft mc, Module m, boolean editing) {
+		List<ItemStack> worn = new ArrayList<>();
 		for (EquipmentSlot slot : ARMOR) {
 			ItemStack stack = mc.player.getItemBySlot(slot);
-			if (stack.isEmpty()) continue;
-			g.renderItem(stack, x, row);
-			if (stack.isDamageableItem()) {
-				g.drawString(mc.font, String.valueOf(stack.getMaxDamage() - stack.getDamageValue()), x + 20, row + 4, WHITE, true);
-			}
-			row += 18;
+			if (!stack.isEmpty()) worn.add(stack);
 		}
-		if (row == y && editing) {
-			lines(g, mc, x, y, size, List.of("Armor"));
-		} else {
-			size[0] = 44;
-			size[1] = row - y;
+		if (worn.isEmpty()) {
+			rows(g, m, editing ? List.of(new Row(m.name)) : List.of());
+			return;
+		}
+		m.width = m.flag("durability") ? 50 : 22;
+		m.height = worn.size() * 18 + 4;
+		box(g, m, 0, 0, m.width, m.height, Ui.DARK);
+		int y = 3;
+		for (ItemStack stack : worn) {
+			g.renderItem(stack, 3, y);
+			if (m.flag("durability") && stack.isDamageableItem()) {
+				Ui.draw(g, String.valueOf(stack.getMaxDamage() - stack.getDamageValue()), 22, y + 4, 0xFF000000 | m.color(0), m.flag("shadow"));
+			}
+			y += 18;
 		}
 	}
 
@@ -156,20 +202,26 @@ public class Hud {
 		while (!RIGHT.isEmpty() && now - RIGHT.peek() > 1000) RIGHT.poll();
 	}
 
-	private static void keys(GuiGraphics g, Minecraft mc, int x, int y, int[] size) {
-		Options o = mc.options;
-		key(g, mc, "W", x + 22, y, 20, o.keyUp.isDown());
-		key(g, mc, "A", x, y + 22, 20, o.keyLeft.isDown());
-		key(g, mc, "S", x + 22, y + 22, 20, o.keyDown.isDown());
-		key(g, mc, "D", x + 44, y + 22, 20, o.keyRight.isDown());
-		key(g, mc, "LMB", x, y + 44, 31, o.keyAttack.isDown());
-		key(g, mc, "RMB", x + 33, y + 44, 31, o.keyUse.isDown());
-		size[0] = 64;
-		size[1] = 64;
+	private static void keys(GuiGraphics g, Minecraft mc, Module m) {
+		long now = System.currentTimeMillis();
+		float step = Math.min(1, (now - lastFrame) / 90F);
+		lastFrame = now;
+		var o = mc.options;
+		boolean cps = m.flag("cps");
+		key(g, m, 0, "W", 22, 0, 20, o.keyUp, step);
+		key(g, m, 1, "A", 0, 22, 20, o.keyLeft, step);
+		key(g, m, 2, "S", 22, 22, 20, o.keyDown, step);
+		key(g, m, 3, "D", 44, 22, 20, o.keyRight, step);
+		key(g, m, 4, cps && !LEFT.isEmpty() ? LEFT.size() + " CPS" : "LMB", 0, 44, 31, o.keyAttack, step);
+		key(g, m, 5, cps && !RIGHT.isEmpty() ? RIGHT.size() + " CPS" : "RMB", 33, 44, 31, o.keyUse, step);
+		m.width = m.height = 64;
 	}
 
-	private static void key(GuiGraphics g, Minecraft mc, String label, int x, int y, int width, boolean down) {
-		g.fill(x, y, x + width, y + 20, down ? ACTIVE : BG);
-		g.drawString(mc.font, label, x + (width - mc.font.width(label)) / 2, y + 6, WHITE, false);
+	private static void key(GuiGraphics g, Module m, int i, String label, int x, int y, int width, KeyMapping key, float step) {
+		PRESS[i] += ((key.isDown() ? 1 : 0) - PRESS[i]) * step;
+		int shrink = Math.round(PRESS[i]);
+		box(g, m, x + shrink, y + shrink, width - shrink * 2, 20 - shrink * 2, Ui.DARK);
+		Ui.round(g, x + shrink, y + shrink, width - shrink * 2, 20 - shrink * 2, (int) m.get("radius"), Ui.argb(PRESS[i] * 0.9F, Ui.PURPLE));
+		Ui.draw(g, label, x + (width - Ui.width(label)) / 2, y + 6, 0xFF000000 | m.color(i * 0.06F), m.flag("shadow"));
 	}
 }

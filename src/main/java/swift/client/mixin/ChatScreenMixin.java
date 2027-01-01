@@ -10,13 +10,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import swift.client.SwiftClient;
 
 @Mixin(ChatScreen.class)
 public class ChatScreenMixin {
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void swift$copy(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-		if (event.button() != 1 || !SwiftClient.config.on("copychat")) return;
+		if (event.button() != 1 || !swift.client.Modules.on("copychat")) return;
 		Minecraft mc = Minecraft.getInstance();
 		ChatAccessor chat = (ChatAccessor) mc.gui.getChat();
 		List<GuiMessage.Line> lines = chat.swift$lines();
