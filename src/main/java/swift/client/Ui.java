@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 /** Shared drawing: custom font, rounded panels and easing. */
 public class Ui {
-	public static final int PURPLE = 0x7C3AED, LILAC = 0xC9A7FF, WHITE = 0xFFFFFF, MUTED = 0xB9A8DD, DARK = 0x140C26;
+	public public static final int PURPLE = 0x7C3AED, LILAC = 0xC9A7FF, WHITE = 0xFFFFFF, MUTED = 0xB9A8DD, DARK = 0x140C26;
 	private static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("swiftclient", "ui"));
 
 	static int argb(float alpha, int rgb) {
@@ -63,7 +63,7 @@ public class Ui {
 	}
 
 	/** Glass panel: translucent fill, top sheen and a thin glowing edge. */
-	static void panel(GuiGraphics g, int x, int y, int w, int h, int radius, float alpha, int fill, boolean glow, int edge) {
+	public static void panel(GuiGraphics g, int x, int y, int w, int h, int radius, float alpha, int fill, boolean glow, int edge) {
 		if (glow) {
 			round(g, x - 2, y - 2, w + 4, h + 4, radius + 2, argb(alpha * 0.12F, edge));
 			round(g, x - 1, y - 1, w + 2, h + 2, radius + 1, argb(alpha * 0.45F, edge));

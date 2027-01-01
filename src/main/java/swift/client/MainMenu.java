@@ -44,7 +44,7 @@ public class MainMenu extends Screen {
 	}
 
 	/** Gradient with slowly rising particles, shared with the loading screen. */
-	static void background(GuiGraphics g, int width, int height, float alpha) {
+	public static void background(GuiGraphics g, int width, int height, float alpha) {
 		g.fillGradient(0, 0, width, height, Ui.argb(alpha, 0x1B0F36), Ui.argb(alpha, 0x07040F));
 		long time = System.currentTimeMillis();
 		for (int i = 0; i < 45; i++) {
