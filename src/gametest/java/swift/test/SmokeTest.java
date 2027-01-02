@@ -37,8 +37,10 @@ public class SmokeTest implements FabricClientGameTest {
 	private static void shot(ClientGameTestContext context, String name) {
 		try {
 			Path path = context.takeScreenshot(name);
+			// Only send the pictures under review, or the log gets too big to read back
+			if (!name.matches("pet\\d|style\\d|inventory|cosmetics|pause|back")) return;
 			BufferedImage in = ImageIO.read(path.toFile());
-			BufferedImage out = new BufferedImage(640, 640 * in.getHeight() / in.getWidth(), BufferedImage.TYPE_INT_RGB);
+			BufferedImage out = new BufferedImage(480, 480 * in.getHeight() / in.getWidth(), BufferedImage.TYPE_INT_RGB);
 			Graphics2D g = out.createGraphics();
 			g.drawImage(in, 0, 0, out.getWidth(), out.getHeight(), null);
 			g.dispose();
