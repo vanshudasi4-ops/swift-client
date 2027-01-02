@@ -1,14 +1,18 @@
 name: build
-on: [push]
+on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '25'}
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build -q
-      - run: |
-          CP="$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | grep -E 'merged|clientOnly|client-only' | grep -v sources | tr '\n' ':')"
-          javap -c -p -classpath "$CP" net.minecraft.client.gui.screens.inventory.InventoryScreen | sed -n '/renderEntityInInventory\|extractRenderState/,/areturn\| return/p' | grep -E 'static|invoke|putfield|ldc|sipush|bipush' | sed 's/^/SIG /'
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - run: chmod +x ./gradlew && ./gradlew build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SwiftClient
+          path: build/libs/
+      - name: in-game test
+        run: xvfb-run -a ./gradlew runClientGameTest
