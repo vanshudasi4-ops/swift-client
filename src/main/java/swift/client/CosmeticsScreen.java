@@ -14,8 +14,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
@@ -26,7 +24,7 @@ public class CosmeticsScreen extends Screen {
 	private static final String[] TABS = {"Wings", "Pets", "Auras"};
 	private static final String[] SWITCH = {"wings", "pet", "aura"};
 	private static final String[] CHOICE = {"wingStyle", "petType", "auraStyle"};
-	private static final Item[] ICONS = {Items.ELYTRA, Items.BONE, Items.NETHER_STAR};
+	private static final String[] ICONS = {"wings", "paw", "aura"};
 
 	private final Screen parent;
 	private int tab;
@@ -111,6 +109,7 @@ public class CosmeticsScreen extends Screen {
 		double mx = local(mouseX, width), my = local(mouseY, height);
 		int x = left(), y = top();
 		float zoom = scale();
+		Icons.pixels = zoom * minecraft.getWindow().getGuiScale();
 		g.pose().pushMatrix();
 		g.pose().translate(width / 2F, height / 2F);
 		g.pose().scale(zoom, zoom);
@@ -125,8 +124,8 @@ public class CosmeticsScreen extends Screen {
 			// A dot marks what you are wearing
 			if (module().on() && module().flag(SWITCH[i])) Theme.box(g, x + 23, by, 5, 5, 2, 0xC9A7FF, 1);
 		}
-		Theme.sideButton(g, Items.COMPARATOR, x + 6, y + H - 52, false, Theme.over(mx, my, x + 6, y + H - 52, 22, 22), 1);
-		Theme.sideButton(g, Items.ARROW, x + 6, y + H - 27, false, Theme.over(mx, my, x + 6, y + H - 27, 22, 22), 1);
+		Theme.sideButton(g, "power", x + 6, y + H - 52, false, Theme.over(mx, my, x + 6, y + H - 52, 22, 22), 1);
+		Theme.sideButton(g, "back", x + 6, y + H - 27, false, Theme.over(mx, my, x + 6, y + H - 27, 22, 22), 1);
 
 		Theme.search(g, x + 36, y + 6, 260, query, 1);
 		boolean wearing = module().on() && module().flag(SWITCH[tab]);

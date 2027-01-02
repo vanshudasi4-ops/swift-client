@@ -3,9 +3,6 @@ package swift.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Purple and black pieces shared by the mod menu and the cosmetics screen. */
 class Theme {
@@ -17,23 +14,30 @@ class Theme {
 
 	/** A box with a thin rim, glowing when highlighted. */
 	static void card(GuiGraphics g, int x, int y, int w, int h, boolean on, boolean hover, float alpha) {
+		if (hover) box(g, x - 3, y - 3, w + 6, h + 6, 9, ACCENT, alpha * 0.22F);
 		if (on) box(g, x - 1, y - 1, w + 2, h + 2, 7, ACCENT, alpha * (hover ? 1 : 0.7F));
 		else box(g, x - 1, y - 1, w + 2, h + 2, 7, hover ? 0x6B5A8A : 0x2A2136, alpha);
 		box(g, x, y, w, h, 6, on ? CARD_ON : CARD, alpha);
 	}
 
 	static void toggle(GuiGraphics g, int x, int y, boolean on, float alpha) {
+		if (on) box(g, x - 2, y - 2, 22, 13, 6, ACCENT, alpha * 0.28F);
 		box(g, x, y, 18, 9, 4, on ? ACCENT : 0x3A3248, alpha);
 		box(g, on ? x + 10 : x + 1, y + 1, 7, 7, 3, Ui.WHITE, alpha);
 	}
 
-	static void icon(GuiGraphics g, Item item, int x, int y) {
-		g.renderItem(new ItemStack(item), x, y);
+	/** A module's icon in its rounded badge, glowing when the module is on. */
+	static void badge(GuiGraphics g, String icon, int x, int y, int size, boolean on, boolean hover, float alpha) {
+		Icons.badge(g, x, y, size, Ui.argb(alpha, on ? (hover ? 0xA05CFF : ACCENT) : (hover ? 0x3A2D4E : 0x251C33)),
+				on ? (hover ? 1 : 0.65F) : 0);
+		float inner = size * 0.68F;
+		Icons.draw(g, icon, x + (size - inner) / 2, y + (size - inner) / 2, inner, Ui.argb(alpha, on ? Ui.WHITE : 0xB7AACB));
 	}
 
-	static void sideButton(GuiGraphics g, Item item, int x, int y, boolean active, boolean hover, float alpha) {
-		if (active || hover) box(g, x, y, 22, 22, 6, active ? ACCENT : 0x2A2136, alpha * (active ? 0.75F : 1));
-		if (alpha > 0.5F) icon(g, item, x + 3, y + 3);
+	static void sideButton(GuiGraphics g, String icon, int x, int y, boolean active, boolean hover, float alpha) {
+		if (active) Icons.badge(g, x + 1, y + 1, 20, Ui.argb(alpha, ACCENT), 0.8F);
+		else if (hover) Icons.badge(g, x + 1, y + 1, 20, Ui.argb(alpha, 0x2A2136), 0);
+		Icons.draw(g, icon, x + 4, y + 4, 14, Ui.argb(alpha, active || hover ? Ui.WHITE : DIM));
 	}
 
 	static void button(GuiGraphics g, int x, int y, int w, String label, boolean filled, boolean hover, float alpha) {
@@ -44,7 +48,8 @@ class Theme {
 	static void search(GuiGraphics g, int x, int y, int w, String text, float alpha) {
 		box(g, x, y, w, 14, 5, 0x1D1528, alpha);
 		boolean empty = text.isEmpty();
-		Ui.draw(g, empty ? "Search" : text + "_", x + 6, y + 3, Ui.argb(alpha, empty ? DIM : Ui.WHITE), false);
+		Icons.draw(g, "search", x + 5, y + 3, 8, Ui.argb(alpha, DIM));
+		Ui.draw(g, empty ? "Search" : text + "_", x + 17, y + 3, Ui.argb(alpha, empty ? DIM : Ui.WHITE), false);
 	}
 
 	static String fit(String s, int width) {

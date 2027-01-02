@@ -10,7 +10,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 /** Right Shift menu: sidebar, category tabs, module cards and a details panel. */
@@ -70,6 +69,8 @@ public class ClickGui extends Screen {
 		}
 		float p = progress(), alpha = Ui.easeOutExpo(p);
 		float zoom = scale() * (0.85F + 0.15F * Ui.easeOutBack(p));
+		// Icons are rendered for the settled size, not every step of the opening animation
+		Icons.pixels = scale() * minecraft.getWindow().getGuiScale();
 		double mx = local(mouseX, width), my = local(mouseY, height);
 		g.pose().pushMatrix();
 		g.pose().translate(width / 2F, height / 2F);
@@ -102,10 +103,10 @@ public class ClickGui extends Screen {
 
 	private void sidebar(GuiGraphics g, int x, int y, double mx, double my, float alpha) {
 		Theme.box(g, x + 4, y + 24, 26, H - 28, 8, Theme.SIDE, alpha);
-		Theme.sideButton(g, Items.CRAFTING_TABLE, x + 6, y + 28, true, false, alpha);
-		Theme.sideButton(g, Items.ELYTRA, x + 6, y + 52, false, over(mx, my, x + 6, y + 52, 22, 22), alpha);
-		Theme.sideButton(g, Items.PAINTING, x + 6, y + 76, false, over(mx, my, x + 6, y + 76, 22, 22), alpha);
-		Theme.sideButton(g, Items.BARRIER, x + 6, y + H - 28, false, over(mx, my, x + 6, y + H - 28, 22, 22), alpha);
+		Theme.sideButton(g, "modules", x + 6, y + 28, true, false, alpha);
+		Theme.sideButton(g, "cosmetics", x + 6, y + 52, false, over(mx, my, x + 6, y + 52, 22, 22), alpha);
+		Theme.sideButton(g, "hud", x + 6, y + 76, false, over(mx, my, x + 6, y + 76, 22, 22), alpha);
+		Theme.sideButton(g, "close", x + 6, y + H - 28, false, over(mx, my, x + 6, y + H - 28, 22, 22), alpha);
 	}
 
 	private void button(GuiGraphics g, int x, int y, int w, String label, double mx, double my, float alpha) {
@@ -158,8 +159,7 @@ public class ClickGui extends Screen {
 			ModuleInfo info = ModuleInfo.of(m.id);
 			boolean hover = over(mx, my, cx, cy, CARD_W, CARD_H) && my >= y + GRID_TOP;
 			Theme.card(g, cx, cy, CARD_W, CARD_H, m.on(), hover || m == focused, alpha);
-			Theme.box(g, cx + 5, cy + 5, 20, 20, 5, m.on() ? Theme.ACCENT : 0x251C33, alpha);
-			if (alpha > 0.5F) Theme.icon(g, info.icon(), cx + 7, cy + 7);
+			Theme.badge(g, m.id, cx + 5, cy + 5, 20, m.on(), hover, alpha);
 			toggle(g, cx + CARD_W - 23, cy + 6, m.on(), alpha);
 			Ui.draw(g, Theme.fit(m.name, CARD_W - 10), cx + 5, cy + 28, Ui.argb(alpha, Ui.WHITE), false);
 			Theme.box(g, cx + 5, cy + 39, Ui.width(info.category()) + 8, 11, 4, 0x2E1A50, alpha);
@@ -179,9 +179,9 @@ public class ClickGui extends Screen {
 		if (focused == null) focused = Modules.of("crosshair");
 		Module m = focused;
 		ModuleInfo info = ModuleInfo.of(m.id);
-		if (alpha > 0.5F) Theme.icon(g, info.icon(), x + 7, y + 8);
-		Ui.draw(g, Theme.fit(m.name, w - 32), x + 27, y + 8, Ui.argb(alpha, Ui.WHITE), false);
-		Ui.draw(g, info.category(), x + 27, y + 19, Ui.argb(alpha, Ui.LILAC), false);
+		Theme.badge(g, m.id, x + 7, y + 9, 17, m.on(), false, alpha);
+		Ui.draw(g, Theme.fit(m.name, w - 34), x + 30, y + 8, Ui.argb(alpha, Ui.WHITE), false);
+		Ui.draw(g, info.category(), x + 30, y + 19, Ui.argb(alpha, Ui.LILAC), false);
 		Ui.draw(g, m.on() ? "On" : "Off", x + 7, y + 34, Ui.argb(alpha, m.on() ? Ui.LILAC : Theme.DIM), false);
 		toggle(g, x + w - 25, y + 33, m.on(), alpha);
 		int line = y + 48;
