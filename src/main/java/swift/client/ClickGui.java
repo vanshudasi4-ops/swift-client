@@ -111,10 +111,22 @@ public class ClickGui extends Screen {
 		List<Setting> out = new ArrayList<>();
 		for (Setting s : selected.settings) {
 			// Color settings are edited with the picker instead
+			if (!applies(s)) continue;
 			if (selected.colored && (s.key().equals("hue") || s.key().equals("sat") || s.key().equals("val"))) continue;
 			out.add(s);
 		}
 		return out;
+	}
+
+	/** Hides cosmetic options that do nothing for the chosen pet. */
+	private boolean applies(Setting s) {
+		if (!selected.id.equals("cosmetics")) return true;
+		int type = (int) selected.get("petType");
+		if (s.key().startsWith("var_")) return s.key().equals("var_" + type);
+		if (s.key().equals("collarHue")) return type == 2 || type == 3;
+		if (s.key().equals("petHue")) return type == 8 || type == 9;
+		if (s.key().equals("petDistance")) return selected.get("petPlace") == 0;
+		return true;
 	}
 
 	private int rowY(int row) { return top() + HEADER + 4 + row * 18 - scroll; }
@@ -155,9 +167,16 @@ public class ClickGui extends Screen {
 		int row = firstSettingRow();
 		for (Setting s : sliders()) {
 			int ry = rowY(row++);
-			Ui.draw(g, s.label(), x + 14, ry + 3, white, false);
+			if (!s.isHeader()) Ui.draw(g, s.label(), x + 14, ry + 3, white, false);
 			float value = selected.get(s.key());
-			if (s.choices() != null) {
+			if (s.isHeader()) {
+				g.fill(x + 14 + Ui.width(s.label()) + 8, ry + 7, x + W - 14, ry + 8, Ui.argb(alpha * 0.6F, Ui.PURPLE));
+				Ui.draw(g, s.label(), x + 14, ry + 3, Ui.argb(alpha, Ui.LILAC), false);
+			} else if (s.isHue()) {
+				for (int i = 0; i < 120; i++) g.fill(x + 150 + i, ry + 5, x + 151 + i, ry + 10, Ui.argb(alpha, java.awt.Color.HSBtoRGB(i / 119F, 0.85F, 1)));
+				Ui.round(g, x + 147 + (int) (120 * value), ry + 3, 7, 9, 3, white);
+				Ui.round(g, x + 282, ry + 2, 20, 11, 4, Ui.argb(alpha, java.awt.Color.HSBtoRGB(value, 0.85F, 1)));
+			} else if (s.choices() != null) {
 				button(g, x + W - 94, ry, 80, s.choices()[Math.min((int) value, s.choices().length - 1)], mx, my, alpha);
 			} else {
 				float t = (value - s.min()) / (s.max() - s.min());
@@ -234,6 +253,7 @@ public class ClickGui extends Screen {
 			int row = firstSettingRow();
 			for (Setting s : sliders()) {
 				int ry = rowY(row++);
+				if (s.isHeader()) continue;
 				if (s.choices() != null && over(mx, my, x + W - 94, ry, 80, 16)) {
 					selected.set(s.key(), ((int) selected.get(s.key()) + 1) % s.choices().length);
 					SwiftClient.config.save();

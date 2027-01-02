@@ -58,9 +58,28 @@ public class Modules {
 		add(Module.hud("afk", "AFK Timer", false, 180, 120).with(Setting.slider("alert", "Alert after minutes", 1, 30, 1, 5)));
 		add(Module.hud("bedwars", "Bed Wars Resources", false, 180, 140));
 		add(Module.plain("media", "Media Controls", false));
-		add(Module.colored("wings", "Wings", false, 0.73F, 0.65F));
-		add(Module.colored("pet", "Dragon Pet", false, 0.73F, 0.6F));
-		add(Module.colored("aura", "Aura", false, 0.76F, 0.55F));
+		add(Module.plain("cosmetics", "Cosmetics", true).with(
+				Setting.header("Wings"), Setting.toggle("wings", "Show wings", false),
+				Setting.choice("wingStyle", "Style", "Angel", "Dragon", "Devil", "Butterfly", "Cyber Neon"),
+				Setting.hue("wingHue", "Color", 0.73F), Setting.slider("wingSat", "Color strength", 0, 1, 0.05F, 0.65F),
+				Setting.slider("wingScale", "Size", 0.6F, 1.6F, 0.05F, 1),
+				Setting.header("Auras"), Setting.toggle("aura", "Show aura", false),
+				Setting.choice("auraStyle", "Style", "Orbiting Rings", "Ground Circle", "Flames", "Hearts", "Sakura Petals", "Sparks"),
+				Setting.hue("auraHue", "Color", 0.76F), Setting.slider("auraDensity", "Particle density", 0.4F, 2, 0.1F, 1),
+				Setting.slider("auraRadius", "Radius", 0.4F, 1.4F, 0.05F, 0.7F),
+				Setting.header("Pets"), Setting.toggle("pet", "Show pet", false),
+				Setting.choice("petType", "Pet", Pets.TYPES),
+				Setting.choice("var_0", "Variant", "Red Fox", "Arctic Fox"),
+				Setting.choice("var_1", "Variant", "Spirit White", "Golden"),
+				Setting.choice("var_2", "Breed", "Shiba", "Husky", "Dalmatian", "Retriever"),
+				Setting.choice("var_3", "Coat", "Tabby", "Calico", "Black", "Siamese"),
+				Setting.choice("var_5", "Variant", "Pink", "Gold", "Blue"),
+				Setting.choice("var_6", "Variant", "Brown", "Snowy"),
+				Setting.choice("var_7", "Variant", "Sable", "Albino"),
+				Setting.hue("collarHue", "Collar color", 0.73F), Setting.hue("petHue", "Pet color", 0.73F),
+				Setting.choice("petPlace", "Position", "Follow", "Shoulder"),
+				Setting.slider("petDistance", "Follow distance", 0.4F, 2.5F, 0.1F, 1),
+				Setting.slider("petScale", "Size", 0.6F, 2, 0.1F, 1.2F)));
 		add(Module.colored("shieldcolor", "Shield Colors", true, 0.73F, 0.7F).with(
 				Setting.slider("activehue", "Blocking color", 0, 1, 0.01F, 0.33F), Setting.slider("disabledhue", "Disabled color", 0, 1, 0.01F, 0),
 				Setting.slider("strength", "Color strength", 0.15F, 0.85F, 0.05F, 0.45F), Setting.toggle("idle", "Tint when idle", false)));
@@ -69,7 +88,6 @@ public class Modules {
 				Setting.slider("width", "Line thickness", 1, 10, 0.5F, 3), Setting.slider("alpha", "Line opacity", 0.1F, 1, 0.05F, 1),
 				Setting.slider("fill", "Fill opacity", 0, 0.7F, 0.05F, 0.2F)));
 		add(Module.hud("scoreboard", "Custom Scoreboard", true, -110, 60).with(Setting.toggle("numbers", "Show numbers", true)));
-		add(Module.hud("logo", "Swift Logo", true, -28, 4));
 		add(Module.plain("mainmenu", "Custom Menu", true));
 		add(Module.plain("loading", "Loading Screen", true));
 		add(Module.plain("font", "Custom Font", true));

@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -22,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
+import swift.client.ClickGui;
 import swift.client.EditHudScreen;
 import swift.client.LoadingArt;
 import swift.client.MainMenu;
@@ -30,6 +32,8 @@ import swift.client.Shaders;
 import swift.client.SwiftClient;
 
 public class SmokeTest implements FabricClientGameTest {
+	private static int[] lastCard;
+
 	private static void shot(ClientGameTestContext context, String name) {
 		try {
 			Path path = context.takeScreenshot(name);
@@ -126,16 +130,71 @@ public class SmokeTest implements FabricClientGameTest {
 			world.getServer().runCommand("kill @e[type=zombie]");
 			world.getServer().runCommand("give @a iron_ingot 12");
 			context.runOnClient(mc -> {
-				for (String id : new String[] {"saturation", "motionblur", "time", "weather", "fov", "waypoints", "items", "keys", "pvpinfo"}) {
+				for (String id : new String[] {"crosshair", "saturation", "motionblur", "time", "weather", "fov", "waypoints", "items", "keys", "pvpinfo"}) {
 					SwiftClient.config.enabled.put(id, false);
 				}
 				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			context.runOnClient(mc -> {
+				for (String key : new String[] {"wings", "aura", "pet"}) Modules.of("cosmetics").set(key, 1);
 			});
 			context.waitTicks(30);
 			shot(context, "back");
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 			context.waitTicks(10);
 			shot(context, "front");
+
+			// Every pet close up, then the wing and aura styles
+			context.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				mc.player.setXRot(30);
+				Modules.of("cosmetics").set("petScale", 1.8F);
+				Modules.of("cosmetics").set("wings", 0);
+				Modules.of("cosmetics").set("aura", 0);
+			});
+			for (int type = 0; type < 10; type++) {
+				int t = type;
+				context.runOnClient(mc -> Modules.of("cosmetics").set("petType", t));
+				context.waitTicks(8);
+				shot(context, "pet" + type);
+			}
+			context.runOnClient(mc -> {
+				Modules.of("cosmetics").set("pet", 0);
+				Modules.of("cosmetics").set("wings", 1);
+				Modules.of("cosmetics").set("aura", 1);
+				mc.player.setXRot(10);
+			});
+			for (int style = 0; style < 6; style++) {
+				int n = style;
+				context.runOnClient(mc -> {
+					Modules.of("cosmetics").set("wingStyle", Math.min(4, n));
+					Modules.of("cosmetics").set("auraStyle", n);
+				});
+				context.waitTicks(15);
+				shot(context, "style" + style);
+			}
+			context.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				Modules.of("cosmetics").set("pet", 1);
+				Modules.of("cosmetics").set("petType", 2);
+			});
+			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+			context.waitTicks(10);
+			shot(context, "inventory");
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> mc.setScreen(new ClickGui(null)));
+			context.waitTicks(10);
+			// Scroll to the Cosmetics card and open it
+			context.runOnClient(mc -> {
+				int index = new java.util.ArrayList<>(Modules.ALL.keySet()).indexOf("cosmetics");
+				for (int i = 0; i < 40; i++) mc.screen.mouseScrolled(0, 0, 0, -1);
+				int rows = (Modules.ALL.size() + 2) / 3;
+				int scroll = rows * 45 + 4 - (214 - 34 - 6);
+				lastCard = new int[] {6 + index % 3 * 111 + 40, 36 + index / 3 * 45 - scroll + 10};
+			});
+			click(context, lastCard[0], lastCard[1], 1);
+			shot(context, "cosmetics");
+			context.setScreen(() -> null);
 
 			// Fullbright at midnight, off and then on
 			world.getServer().runCommand("time set midnight");

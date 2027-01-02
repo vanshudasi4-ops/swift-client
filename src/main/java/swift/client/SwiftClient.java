@@ -10,13 +10,16 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -93,16 +96,32 @@ public class SwiftClient implements ClientModInitializer {
 				});
 			}
 			if (screen instanceof PauseScreen pause) Extras.smartDisconnect(pause);
-			// The logo in the corner of every other screen
-			if (!(screen instanceof MainMenu || screen instanceof ClickGui || screen instanceof EditHudScreen)) {
-				boolean named = screen instanceof InventoryScreen || screen instanceof PauseScreen;
-				ScreenEvents.afterRender(screen).register((sc, graphics, mouseX, mouseY, delta) -> {
-					if (Modules.on("vanilla") || !Modules.on("logo")) return;
-					Ui.logo(graphics, graphics.guiWidth() - 28, 4, 24, 1);
-					if (named) Ui.draw(graphics, "Swift Client", graphics.guiWidth() - 34 - Ui.width("Swift Client"), 12, 0xFFC9A7FF, true);
+			// The logo belongs to menus only; it is never drawn on the in-game HUD
+			if (!(screen instanceof MainMenu)) {
+				ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> {
+					if (!Modules.on("vanilla")) cornerLogo(current, graphics);
 				});
 			}
 		});
+	}
+
+	/** Draws the logo in the first corner where it covers no button. */
+	private static void cornerLogo(Screen screen, GuiGraphics graphics) {
+		int size = 20;
+		// Raised above the chat box and the bottom edge
+		int[][] corners = {{screen.width - size - 4, screen.height - size - 18}, {4, screen.height - size - 18},
+				{screen.width - size - 4, 4}, {4, 4}};
+		for (int[] corner : corners) {
+			boolean covered = false;
+			for (AbstractWidget widget : Screens.getButtons(screen)) {
+				covered |= widget.visible && corner[0] < widget.getX() + widget.getWidth() && corner[0] + size > widget.getX()
+						&& corner[1] < widget.getY() + widget.getHeight() && corner[1] + size > widget.getY();
+			}
+			if (!covered) {
+				Ui.logo(graphics, corner[0], corner[1], size, 1);
+				return;
+			}
+		}
 	}
 
 	private void tick(Minecraft mc) {

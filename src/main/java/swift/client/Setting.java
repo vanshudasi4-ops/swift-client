@@ -13,4 +13,22 @@ public record Setting(String key, String label, float min, float max, float step
 	static Setting choice(String key, String label, String... choices) {
 		return new Setting(key, label, 0, choices.length - 1, 1, 0, choices);
 	}
+
+	/** A color picked on a rainbow bar. */
+	static Setting hue(String key, String label, float def) {
+		return new Setting(key, label, 0, 1, 0.01F, def, null);
+	}
+
+	/** A section title inside a settings panel. */
+	static Setting header(String label) {
+		return new Setting("header", label, 0, 0, 0, 0, null);
+	}
+
+	boolean isHeader() {
+		return key.equals("header");
+	}
+
+	boolean isHue() {
+		return key.endsWith("Hue");
+	}
 }

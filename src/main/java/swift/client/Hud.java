@@ -53,10 +53,6 @@ public class Hud {
 				case "keys" -> keys(g, mc, m);
 				case "armor" -> armor(g, mc, m, editing);
 				case "scoreboard" -> Scoreboard.draw(g, m, editing);
-				case "logo" -> {
-					Ui.logo(g, 0, 0, 24, 1);
-					m.width = m.height = 24;
-				}
 				default -> rows(g, m, rows(mc, m, editing));
 			}
 			g.pose().popMatrix();

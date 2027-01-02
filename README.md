@@ -1,4 +1,4 @@
-# Swift Client 0.4 (Fabric 1.21.11)
+# Swift Client 0.5 (Fabric 1.21.11)
 
 Download the jar from the Actions tab (latest "build", artifact SwiftClient) and put it in
 the `mods` folder together with Fabric API.
