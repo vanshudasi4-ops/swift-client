@@ -42,8 +42,9 @@ class Pets {
 		if (shoulder) {
 			mood = Extras.idleSeconds() >= 30 ? Mood.SLEEP : Mood.SIT;
 			if (flies) pose.translate(-0.62F, 0.05F + Mth.sin(now / 350F) * 0.05F, 0);
-			else pose.translate(-0.34F, 0, 0);
-			scale *= 0.6F;
+			// Far enough out that a helmet does not hide it
+			else pose.translate(-0.47F, 0, -0.08F);
+			scale *= 0.65F;
 		} else {
 			var player = mc.player;
 			if (player.isSwimming() || player.isFallFlying() || player.isSleeping()) {
