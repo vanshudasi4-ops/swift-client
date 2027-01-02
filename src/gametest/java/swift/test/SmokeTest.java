@@ -40,7 +40,7 @@ public class SmokeTest implements FabricClientGameTest {
 			// Only send the pictures under review, or the log gets too big to read back
 			if (!name.matches("pet\\d|style\\d|inventory|cosmetics|pause|back")) return;
 			BufferedImage in = ImageIO.read(path.toFile());
-			BufferedImage out = new BufferedImage(480, 480 * in.getHeight() / in.getWidth(), BufferedImage.TYPE_INT_RGB);
+			BufferedImage out = new BufferedImage(name.equals("inventory") ? in.getWidth() : 480, (name.equals("inventory") ? in.getWidth() : 480) * in.getHeight() / in.getWidth(), BufferedImage.TYPE_INT_RGB);
 			Graphics2D g = out.createGraphics();
 			g.drawImage(in, 0, 0, out.getWidth(), out.getHeight(), null);
 			g.dispose();
@@ -183,6 +183,7 @@ public class SmokeTest implements FabricClientGameTest {
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(10);
 			shot(context, "inventory");
+			context.runOnClient(mc -> System.out.println("CHECK invscreen=" + mc.screen + " pet=" + Modules.of("cosmetics").get("pet")));
 			context.setScreen(() -> null);
 			context.runOnClient(mc -> mc.setScreen(new ClickGui(null)));
 			context.waitTicks(10);
