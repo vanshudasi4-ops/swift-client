@@ -46,16 +46,18 @@ public class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
 			pose.mulPose(Axis.YP.rotationDegrees(-side * flap));
 			pose.scale(scale, scale, scale);
 			int s = side;
-			out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, buffer) -> {
-				switch (style) {
-					case 1 -> membrane(buffer, p, s, color, 1.25F, false);
-					case 2 -> membrane(buffer, p, s, color, 0.8F, true);
-					case 3 -> butterfly(buffer, p, s, color);
-					case 4 -> cyber(buffer, p, s, color, age);
-					default -> feathers(buffer, p, s, color);
-				}
-			});
+			out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, buffer) -> wing(buffer, p, style, s, color, age));
 			pose.popPose();
+		}
+	}
+
+	static void wing(VertexConsumer buffer, PoseStack.Pose p, int style, int s, int color, float age) {
+		switch (style) {
+			case 1 -> membrane(buffer, p, s, color, 1.25F, false);
+			case 2 -> membrane(buffer, p, s, color, 0.8F, true);
+			case 3 -> butterfly(buffer, p, s, color);
+			case 4 -> cyber(buffer, p, s, color, age);
+			default -> feathers(buffer, p, s, color);
 		}
 	}
 
@@ -134,7 +136,10 @@ public class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
 		int style = (int) m.get("auraStyle");
 		int color = hsv(m.get("auraHue"), 0.65F);
 		float density = m.get("auraDensity"), radius = m.get("auraRadius");
-		out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, buffer) -> {
+		out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, buffer) -> auraShape(buffer, p, style, color, density, radius, age));
+	}
+
+	static void auraShape(VertexConsumer buffer, PoseStack.Pose p, int style, int color, float density, float radius, float age) {
 			int n = Math.max(3, Math.round(14 * density));
 			switch (style) {
 				case 1 -> {
@@ -214,7 +219,6 @@ public class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
 					}
 				}
 			}
-		});
 	}
 
 	private static float cos(double a) {

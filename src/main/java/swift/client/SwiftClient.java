@@ -97,7 +97,7 @@ public class SwiftClient implements ClientModInitializer {
 			}
 			if (screen instanceof PauseScreen pause) Extras.smartDisconnect(pause);
 			// The logo belongs to menus only; it is never drawn on the in-game HUD
-			if (!(screen instanceof MainMenu)) {
+			if (!(screen instanceof MainMenu || screen instanceof ClickGui || screen instanceof CosmeticsScreen)) {
 				ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> {
 					if (!Modules.on("vanilla")) cornerLogo(current, graphics);
 				});

@@ -24,6 +24,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
 import swift.client.ClickGui;
+import swift.client.CosmeticsScreen;
+import swift.client.Module;
 import swift.client.EditHudScreen;
 import swift.client.LoadingArt;
 import swift.client.MainMenu;
@@ -32,13 +34,11 @@ import swift.client.Shaders;
 import swift.client.SwiftClient;
 
 public class SmokeTest implements FabricClientGameTest {
-	private static int[] lastCard;
-
 	private static void shot(ClientGameTestContext context, String name) {
 		try {
 			Path path = context.takeScreenshot(name);
 			// Only send the pictures under review, or the log gets too big to read back
-			if (!name.matches("pet\\d|style\\d|inventory|cosmetics|pause|back")) return;
+			if (!name.matches("gui|settings|cos\\d|inventory|menumods")) return;
 			BufferedImage in = ImageIO.read(path.toFile());
 			BufferedImage out = new BufferedImage(name.equals("inventory") ? 854 : 480, (name.equals("inventory") ? 854 : 480) * in.getHeight() / in.getWidth(), BufferedImage.TYPE_INT_RGB);
 			Graphics2D g = out.createGraphics();
@@ -56,8 +56,8 @@ public class SmokeTest implements FabricClientGameTest {
 	private static void click(ClientGameTestContext context, int dx, int dy, int button) {
 		context.runOnClient(mc -> {
 			int w = mc.screen.width, h = mc.screen.height;
-			float scale = Math.min(1, Math.min((w - 8F) / 340, (h - 8F) / 214));
-			double x = w / 2.0 + (dx - 170) * scale, y = h / 2.0 + (dy - 107) * scale;
+			float scale = Math.min(1.35F, Math.min((w - 8F) / 420, (h - 8F) / 232));
+			double x = w / 2.0 + (dx - 210) * scale, y = h / 2.0 + (dy - 116) * scale;
 			mc.screen.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)), false);
 			mc.screen.mouseReleased(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)));
 		});
@@ -84,6 +84,9 @@ public class SmokeTest implements FabricClientGameTest {
 		});
 		context.waitTicks(10);
 		shot(context, "splash");
+		context.setScreen(() -> new ClickGui(null));
+		context.waitTicks(10);
+		shot(context, "menumods");
 		context.setScreen(MainMenu::new);
 		context.waitTicks(20);
 		shot(context, "menu");
@@ -113,7 +116,7 @@ public class SmokeTest implements FabricClientGameTest {
 			context.runOnClient(mc -> System.out.println("CHECK rshift=" + mc.screen.getClass().getSimpleName()));
 			shot(context, "gui");
 			// Right-click the crosshair card (second row, first column)
-			click(context, 50, 100, 1);
+			click(context, 74, 139, 1);
 			shot(context, "settings");
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
@@ -146,56 +149,28 @@ public class SmokeTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			shot(context, "front");
 
-			// Every pet close up, then the wing and aura styles
+			// The cosmetics screen, one tab at a time
 			context.runOnClient(mc -> {
-				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-				mc.player.setXRot(30);
-				Modules.of("cosmetics").set("petScale", 1.8F);
-				Modules.of("cosmetics").set("wings", 0);
-				Modules.of("cosmetics").set("aura", 0);
+				Module m = Modules.of("cosmetics");
+				m.set("wings", 1);
+				m.set("pet", 1);
+				m.set("aura", 1);
+				m.set("petType", 2);
+				m.set("wingStyle", 0);
 			});
-			for (int type = 0; type < 10; type++) {
-				int t = type;
-				context.runOnClient(mc -> Modules.of("cosmetics").set("petType", t));
-				context.waitTicks(8);
-				shot(context, "pet" + type);
-			}
-			context.runOnClient(mc -> {
-				Modules.of("cosmetics").set("pet", 0);
-				Modules.of("cosmetics").set("wings", 1);
-				Modules.of("cosmetics").set("aura", 1);
-				mc.player.setXRot(10);
-			});
-			for (int style = 0; style < 6; style++) {
-				int n = style;
-				context.runOnClient(mc -> {
-					Modules.of("cosmetics").set("wingStyle", Math.min(4, n));
-					Modules.of("cosmetics").set("auraStyle", n);
+			for (int tab = 0; tab < 3; tab++) {
+				int n = tab;
+				context.setScreen(() -> {
+					CosmeticsScreen screen = new CosmeticsScreen(null);
+					screen.tab(n);
+					return screen;
 				});
-				context.waitTicks(15);
-				shot(context, "style" + style);
+				context.waitTicks(10);
+				shot(context, "cos" + tab);
 			}
-			context.runOnClient(mc -> {
-				mc.options.setCameraType(CameraType.FIRST_PERSON);
-				Modules.of("cosmetics").set("pet", 1);
-				Modules.of("cosmetics").set("petType", 2);
-			});
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(10);
 			shot(context, "inventory");
-			context.setScreen(() -> null);
-			context.runOnClient(mc -> mc.setScreen(new ClickGui(null)));
-			context.waitTicks(10);
-			// Scroll to the Cosmetics card and open it
-			context.runOnClient(mc -> {
-				int index = new java.util.ArrayList<>(Modules.ALL.keySet()).indexOf("cosmetics");
-				for (int i = 0; i < 40; i++) mc.screen.mouseScrolled(0, 0, 0, -1);
-				int rows = (Modules.ALL.size() + 2) / 3;
-				int scroll = rows * 45 + 4 - (214 - 34 - 6);
-				lastCard = new int[] {6 + index % 3 * 111 + 40, 36 + index / 3 * 45 - scroll + 10};
-			});
-			click(context, lastCard[0], lastCard[1], 1);
-			shot(context, "cosmetics");
 			context.setScreen(() -> null);
 
 			// Fullbright at midnight, off and then on

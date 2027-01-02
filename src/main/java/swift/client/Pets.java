@@ -25,14 +25,14 @@ class Pets {
 	private static long lastFrame, stillSince;
 	private static boolean walking;
 
-	private enum Mood { WALK, STAND, SIT, SLEEP }
+	enum Mood { WALK, STAND, SIT, SLEEP }
 
 	static void submit(PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state, Module m) {
 		Minecraft mc = Minecraft.getInstance();
 		int type = (int) m.get("petType");
 		boolean flies = type == OWL || type == DRAGON || type == WISP;
 		// The inventory draws the player at full brightness
-		boolean preview = light == 15728880 && (mc.screen instanceof InventoryScreen || mc.screen instanceof CreativeModeInventoryScreen);
+		boolean preview = light == 15728880 && (mc.screen instanceof CosmeticsScreen || mc.screen instanceof InventoryScreen || mc.screen instanceof CreativeModeInventoryScreen);
 		boolean shoulder = preview || (int) m.get("petPlace") == 1;
 		float scale = m.get("petScale");
 		long now = System.currentTimeMillis();
@@ -68,15 +68,17 @@ class Pets {
 		pose.scale(scale, scale, scale);
 		int variant = variant(m, type);
 		float time = (now % 1000000) / 1000F;
-		out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, b) -> {
-			if (type == OWL) owl(b, p, variant, mood, time);
-			else if (type == WISP) wisp(b, p, hsv(m.get("petHue"), 0.6F), mood, time);
-			else walker(b, p, type, variant, m, mood, time);
-		});
+		out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, b) -> model(b, p, type, variant, m, mood, time));
 		pose.popPose();
 	}
 
-	private static int variant(Module m, int type) {
+	static void model(VertexConsumer b, PoseStack.Pose p, int type, int variant, Module m, Mood mood, float time) {
+		if (type == OWL) owl(b, p, variant, mood, time);
+		else if (type == WISP) wisp(b, p, hsv(m.get("petHue"), 0.6F), mood, time);
+		else walker(b, p, type, variant, m, mood, time);
+	}
+
+	static int variant(Module m, int type) {
 		String key = switch (type) {
 			case 0 -> "var_0";
 			case KITSUNE, DOG, CAT, AXOLOTL, OWL, FERRET -> "var_" + type;
