@@ -35,7 +35,6 @@ class Pets {
 		boolean preview = light == 15728880 && (mc.screen instanceof InventoryScreen || mc.screen instanceof CreativeModeInventoryScreen);
 		boolean shoulder = preview || (int) m.get("petPlace") == 1;
 		float scale = m.get("petScale");
-		if (mc.screen instanceof InventoryScreen) System.out.println("CHECK petdraw light=" + light + " shoulder=" + shoulder);
 		long now = System.currentTimeMillis();
 		Mood mood;
 
